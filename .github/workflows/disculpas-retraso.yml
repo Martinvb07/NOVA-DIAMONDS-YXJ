@@ -1,0 +1,88 @@
+name: Disculpas por demora
+
+# Manual: revisa las recargas pagadas de los últimos N días que se entregaron tarde (más de 1 h) o que siguen sin
+# entregar (más de 30 min), y con «enviar» les manda el correo de disculpa (una sola vez por pedido).
+# El informe solo muestra número de pedido, estado y minutos de demora: ningún correo ni dato del cliente.
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "revisar (no envía) o enviar"
+        type: choice
+        options: [revisar, enviar]
+        default: revisar
+      dias:
+        description: "Pedidos pagados en los últimos N días"
+        type: choice
+        options: ["7", "14", "30", "60", "90"]
+        default: "30"
+
+concurrency:
+  group: deploy-produccion
+  cancel-in-progress: false
+
+jobs:
+  disculpas:
+    name: Disculpas por demora
+    runs-on: ubuntu-latest
+    environment:
+      name: produccion
+    steps:
+      - name: Preparar clave SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          for intento in 1 2 3 4 5; do
+            ssh-keyscan -T 10 -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && exit 0
+            sleep 5
+          done
+          echo "ssh-keyscan falló tras 5 intentos"; exit 1
+
+      - name: Revisar y enviar
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PATH: ${{ secrets.VPS_PATH }}
+          MODO: ${{ inputs.modo }}
+          DIAS: ${{ inputs.dias }}
+        run: |
+          set -euo pipefail
+          case "$MODO" in revisar) DRY=true;; enviar) DRY=false;; *) echo "modo inválido"; exit 1;; esac
+          [[ "$DIAS" =~ ^(7|14|30|60|90)$ ]] || { echo "días inválidos"; exit 1; }
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" \
+            "VPS_PATH='$VPS_PATH' DRY='$DRY' DIAS='$DIAS' bash -s" <<'ENDSSH'
+          set -euo pipefail
+          export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+          cd "$VPS_PATH"
+          echo "== versión: commit $(git rev-parse --short HEAD)"
+          s=$(grep -E '^CRON_SECRET=' .env | tail -n1 | cut -d= -f2- | tr -d '"')
+          [ -n "$s" ] || { echo "✖ Falta CRON_SECRET en .env"; exit 1; }
+          r=$(curl -sS --max-time 600 -X POST -H "Authorization: Bearer $s" -H "Content-Type: application/json" -H "Host: novadiamonds.co" -H "X-Forwarded-Proto: https" \
+            --data "{\"days\": $DIAS, \"dryRun\": $DRY}" http://127.0.0.1:3040/api/cron/disculpas || true)
+          printf '%s' "$r" | node -e '
+            let t = ""; process.stdin.on("data", (c) => (t += c)).on("end", () => {
+              let j; try { j = JSON.parse(t); } catch { console.log("✖ Respuesta inesperada:", t.slice(0, 200)); process.exit(1); }
+              if (!j.ok) { console.log("✖", j.error || "error"); process.exit(1); }
+              const late = j.rows.filter((r) => r.delivered), stuck = j.rows.filter((r) => !r.delivered);
+              const fmt = (m) => (m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`);
+              console.log(`== Últimos ${process.env.DIAS} días`);
+              console.log(`   Entregados con demora (más de 1 h): ${late.length}`);
+              for (const r of late) console.log(`     · ${r.number} · tardó ${fmt(r.minutes)}${r.apologized ? " · disculpa enviada" : ""}`);
+              console.log(`   Pagados SIN entregar (más de 30 min): ${stuck.length}`);
+              for (const r of stuck) console.log(`     · ${r.number} · ${r.status} · hace ${fmt(r.minutes)}${r.apologized ? " · disculpa enviada" : ""}`);
+              if (j.dryRun) console.log("== Solo revisión (no se envió nada)");
+              else {
+                console.log(`== Correos de disculpa: enviados ${j.sent} · omitidos ${j.skipped} · con error ${j.failed}`);
+                if (j.skipped) console.log("   ⚠ Omitidos: el correo está en modo prueba (NOTIFY_ONLY_TO) o sin configurar.");
+              }
+            });'
+          ENDSSH
+
+      - name: Limpiar credenciales
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

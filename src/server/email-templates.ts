@@ -561,3 +561,28 @@ export function testEmail(b: Brand): Email {
     cta: { label: "Ir a la tienda", url: b.appUrl },
   });
 }
+
+// ---------------------------------------------------------------------
+// Disculpas por demora (recarga que llegó tarde por una falla del sistema)
+// ---------------------------------------------------------------------
+
+export function delayApologyEmail(b: Brand, p: { number: string; item: string; playerId?: string | null; link: string; delivered: boolean }): Email {
+  return build(b, `Perdón por la demora con tu pedido ${p.number}`, {
+    badge: p.delivered ? "Entregado" : "En revisión",
+    tone: p.delivered ? "success" : "warning",
+    tag: p.number,
+    title: "Te pedimos disculpas",
+    intro: p.delivered
+      ? "Tu recarga tardó más de lo normal por una falla en nuestro sistema. Ya quedó entregada y la puedes ver en tu cuenta de Free Fire. Lamentamos la espera y gracias por tu paciencia."
+      : "Tu recarga se está demorando más de lo normal por una falla en nuestro sistema. Ya estamos encima del caso: la vamos a entregar o te devolvemos tu dinero. Lamentamos la espera.",
+    preheader: p.delivered ? "Tu recarga ya está entregada; perdón por la espera" : "Estamos resolviendo tu pedido",
+    rows: [
+      ["Pedido", p.number],
+      ["Producto", p.item],
+      ...(p.playerId ? ([["ID de jugador", p.playerId]] as Row[]) : []),
+      ["Estado", p.delivered ? "Entregado" : "En revisión por el equipo"],
+    ],
+    cta: { label: "Ver mi pedido", url: p.link },
+    note: "Si tienes cualquier duda, responde este correo o escríbenos por WhatsApp con tu número de pedido.",
+  });
+}
