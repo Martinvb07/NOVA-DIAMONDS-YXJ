@@ -78,9 +78,9 @@ export default async function HomePage() {
               <Link
                 key={label}
                 href={href}
-                className="group flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-auto sm:rounded-[16px] sm:bg-ink-850 sm:px-2 sm:py-3.5 sm:ring-1 sm:ring-white/[0.07] sm:transition sm:hover:-translate-y-0.5 sm:hover:bg-ink-800 sm:hover:ring-nova-400/30 xl:flex-row xl:gap-3 xl:p-3 xl:text-left"
+                className="group flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-auto sm:rounded-[16px] sm:bg-[linear-gradient(180deg,rgb(255_255_255/0.045),rgb(255_255_255/0.01))] sm:px-2 sm:py-3.5 sm:shadow-[0_0_0_1px_rgb(255_255_255/0.08)_inset,0_10px_24px_-16px_rgb(0_0_0/0.9)] sm:transition sm:duration-200 sm:hover:-translate-y-0.5 sm:hover:shadow-[0_0_0_1px_rgb(41_168_255/0.4)_inset,0_16px_30px_-16px_rgb(41_168_255/0.5)] xl:flex-row xl:gap-3 xl:p-3 xl:text-left"
               >
-                <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-gradient-to-b from-ink-750 to-ink-850 shadow-[0_1px_0_0_rgb(255_255_255/0.06)_inset] ring-1 ring-white/[0.07] transition active:scale-95 sm:size-11 sm:rounded-[12px] sm:bg-gradient-to-br sm:from-nova-400/20 sm:to-plasma-400/15 sm:ring-nova-400/25">
+                <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-gradient-to-br from-nova-400/[0.16] via-ink-800 to-plasma-400/[0.12] shadow-[0_1px_0_0_rgb(255_255_255/0.08)_inset,0_8px_18px_-10px_rgb(41_168_255/0.45)] ring-1 ring-nova-400/20 transition active:scale-95 sm:size-11 sm:rounded-[12px] sm:from-nova-400/25 sm:via-nova-500/10 sm:to-plasma-400/20 sm:ring-nova-400/30 sm:group-hover:ring-nova-400/60">
                   <Icon className="size-6 text-nova-300 transition-transform group-hover:-translate-y-0.5 sm:size-5" strokeWidth={2.2} />
                 </span>
                 <span className="min-w-0">
@@ -96,7 +96,7 @@ export default async function HomePage() {
         {packages.length > 0 && (
           <section id="diamantes" className="scroll-mt-24">
             <SectionHead eyebrow="Free Fire · directo a tu ID" title="Recargas de diamantes" sub={bonusPct ? `Todos con +${bonusPct}% de bonus · precio final en pesos` : "Precio final en pesos"} href="/recargas" cta="Ver todo" />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 min-[480px]:grid-cols-3 sm:gap-x-4 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-6">
               {packages.map((p) => (
                 <ProductTile
                   key={p.id}

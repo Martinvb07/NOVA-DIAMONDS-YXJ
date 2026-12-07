@@ -44,10 +44,19 @@ function shortMethods(ids: PaymentMethodId[]) {
 }
 
 function Block({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
+  // «2. ID de jugador» → número en un círculo de la marca y el texto aparte.
+  const m = /^(\d+)\.\s*(.*)$/.exec(title);
   return (
     <section id={id} className="scroll-mt-24 border-t border-white/[0.06] px-4 py-5 first:border-t-0 sm:px-6">
-      <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="flex items-center gap-2.5 text-[15.5px] font-semibold">
+          {m && (
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-nova-400/30 to-plasma-400/25 font-sans text-[12px] font-bold tabular-nums text-nova-200 ring-1 ring-nova-400/40">
+              {m[1]}
+            </span>
+          )}
+          {m ? <span><span className="sr-only">{m[1]}. </span>{m[2]}</span> : title}
+        </h2>
         {aside}
       </div>
       {children}
@@ -60,9 +69,11 @@ function PackageOption({ p, selected, onSelect }: { p: PackageView; selected: bo
   return (
     <label
       className={cn(
-        "relative flex items-center gap-3 rounded-[10px] border p-2 pr-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-nova-400",
+        "relative flex items-center gap-3 rounded-[12px] border p-2 pr-3 transition-[border-color,background,box-shadow,transform] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-nova-400",
         p.available ? "cursor-pointer" : "cursor-not-allowed opacity-45",
-        selected ? "border-nova-400 bg-nova-400/[0.07]" : "border-white/[0.08] bg-ink-800 hover:border-white/20",
+        selected
+          ? "border-nova-400 bg-[linear-gradient(110deg,rgb(41_168_255/0.14),rgb(139_108_255/0.06))] shadow-[0_12px_30px_-14px_rgb(41_168_255/0.6)]"
+          : "border-white/[0.08] bg-[linear-gradient(180deg,rgb(255_255_255/0.03),transparent)] bg-ink-800 hover:-translate-y-px hover:border-nova-400/40",
       )}
     >
       <input type="radio" name="package" className="sr-only" checked={selected} disabled={!p.available} onChange={onSelect} />
@@ -81,7 +92,7 @@ function PackageOption({ p, selected, onSelect }: { p: PackageView; selected: bo
       </div>
       <div className="text-right">
         {p.quote.original != null && <p className="text-[11px] tabular-nums text-fg-subtle line-through">{formatMoney(p.quote.original, p.currency)}</p>}
-        <p className="text-[15px] font-bold tabular-nums">{formatMoney(p.quote.price, p.currency)}</p>
+        <p className={cn("text-[15px] font-extrabold tabular-nums", selected && "text-nova-200")}>{formatMoney(p.quote.price, p.currency)}</p>
       </div>
       {tag && p.available && (
         <span className="absolute -top-2 left-[68px] rounded-full bg-nova-400 sm:left-[76px] px-2 py-px text-[10px] font-bold uppercase tracking-wide text-nova-ink">{tag}</span>
@@ -207,7 +218,7 @@ export function TopUpCheckout({ packages: allPackages, regions, initialRegion, p
   const closed = !topupEnabled;
 
   return (
-    <div className="overflow-hidden rounded-[16px] bg-ink-850 ring-1 ring-white/[0.08]">
+    <div className="panel-glow overflow-hidden rounded-[18px] bg-[linear-gradient(180deg,rgb(255_255_255/0.035),transparent_30%)] bg-ink-850 shadow-[0_0_0_1px_rgb(255_255_255/0.08)_inset,0_24px_60px_-30px_rgb(0_0_0/0.9)]">
       {(closed || payClosed) && (
         <div className="p-4 sm:px-6">
           <Alert tone={!topupEnabled ? "warning" : "info"} title={pausedNotice ? "Tienda en mantenimiento" : !topupEnabled ? "Recargas temporalmente no disponibles" : "Estamos activando los pagos"}>

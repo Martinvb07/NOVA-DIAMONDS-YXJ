@@ -10,8 +10,8 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-nova-400 text-nova-ink hover:bg-nova-300 shadow-[0_1px_0_0_rgb(255_255_255/0.35)_inset,0_8px_24px_-10px_rgb(200_240_79/0.55)]",
-  secondary: "bg-ink-700 text-fg hover:bg-ink-600 border border-white/8",
+    "bg-gradient-to-b from-[#6cc8ff] to-nova-400 text-nova-ink font-semibold hover:from-[#8ad4ff] hover:to-[#3db1ff] shadow-[0_1px_0_0_rgb(255_255_255/0.3)_inset,0_10px_26px_-10px_rgb(41_168_255/0.75)] hover:shadow-[0_1px_0_0_rgb(255_255_255/0.35)_inset,0_14px_32px_-10px_rgb(41_168_255/0.9)]",
+  secondary: "bg-ink-750 text-fg hover:bg-ink-700 border border-white/[0.09] shadow-[0_1px_0_0_rgb(255_255_255/0.05)_inset]",
   outline: "border border-white/14 text-fg hover:border-white/28 hover:bg-white/[0.03]",
   ghost: "text-fg-muted hover:text-fg hover:bg-white/[0.05]",
   danger: "bg-bad-400/12 text-bad-400 border border-bad-400/30 hover:bg-bad-400/20",

@@ -88,17 +88,17 @@ export function SiteFooter({ settings, payments, showAccounts = true }: { settin
           <img src="/brand/nova-yxj-360.webp" alt="" aria-hidden loading="lazy" decoding="async" className="pointer-events-none absolute -right-6 -top-10 h-[150%] w-auto rotate-[-9deg] opacity-20 drop-shadow-[0_0_30px_rgba(41,168,255,0.6)]" />
           <Gem className="pointer-events-none absolute -right-6 -top-4 w-36 sm:right-16 sm:top-1/2 sm:w-52 sm:-translate-y-1/2" />
           <div className="relative max-w-xl">
-            <p className="text-chrome max-w-[70%] font-brand text-[24px] font-black uppercase leading-tight sm:max-w-none sm:text-[32px]">
+            <p className="max-w-[70%] font-display text-[26px] font-extrabold leading-[1.1] tracking-tight text-fg sm:max-w-none sm:text-[34px]">
               ¿Listo para <span className="bg-gradient-to-r from-[#7fe3ff] via-nova-400 to-[#8b6cff] bg-clip-text text-transparent">recargar?</span>
             </p>
             <p className="mt-2 text-[14.5px] font-medium text-fg-muted">Pon tu ID, elige tu paquete con bonus y paga en pesos.</p>
             <div className="mt-5 grid gap-2.5 sm:flex sm:flex-wrap">
-              <Link href="/recargas" className="inline-flex h-12 items-center justify-center gap-2 bg-gradient-to-r from-[#7fe3ff] via-nova-400 to-[#4f7dff] px-6 font-brand text-[12px] font-bold uppercase tracking-[0.12em] text-nova-ink transition hover:brightness-110 [clip-path:polygon(12px_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%,0_12px)] sm:h-11">
+              <Link href="/recargas" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#6cc8ff] to-nova-400 px-6 text-[14.5px] font-semibold text-nova-ink shadow-[0_1px_0_0_rgb(255_255_255/0.3)_inset,0_12px_28px_-10px_rgb(41_168_255/0.8)] transition hover:brightness-110 sm:h-11">
                 Recargar diamantes <ArrowRight className="size-4" />
               </Link>
               <Link
                 href={showAccounts ? "/cuentas" : "/pedido"}
-                className="inline-flex h-12 items-center justify-center gap-2 bg-white/[0.07] px-6 font-brand text-[12px] font-bold uppercase tracking-[0.12em] text-fg ring-1 ring-white/15 transition hover:bg-white/[0.12] [clip-path:polygon(12px_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%,0_12px)] sm:h-11"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white/[0.07] px-6 text-[14.5px] font-semibold text-fg ring-1 ring-white/15 backdrop-blur transition hover:bg-white/[0.12] sm:h-11"
               >
                 {showAccounts ? "Ver cuentas" : "Rastrear pedido"}
               </Link>
