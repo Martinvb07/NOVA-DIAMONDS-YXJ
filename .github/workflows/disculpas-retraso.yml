@@ -2,14 +2,15 @@ name: Disculpas por demora
 
 # Manual: revisa las recargas pagadas de los últimos N días que se entregaron tarde (más de 1 h) o que siguen sin
 # entregar (más de 30 min), y con «enviar» les manda el correo de disculpa (una sola vez por pedido).
+# «entregar»: reintenta las recargas con «Error de entrega» (tras recargar saldo en el proveedor) sin comprar dos veces.
 # El informe solo muestra número de pedido, estado y minutos de demora: ningún correo ni dato del cliente.
 on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "revisar (no envía) o enviar"
+        description: "revisar (no envía), enviar disculpas o entregar (reintenta las fallidas)"
         type: choice
-        options: [revisar, enviar]
+        options: [revisar, enviar, entregar]
         default: revisar
       dias:
         description: "Pedidos pagados en los últimos N días"
@@ -52,16 +53,29 @@ jobs:
           DIAS: ${{ inputs.dias }}
         run: |
           set -euo pipefail
-          case "$MODO" in revisar) DRY=true;; enviar) DRY=false;; *) echo "modo inválido"; exit 1;; esac
+          case "$MODO" in revisar|entregar) DRY=true;; enviar) DRY=false;; *) echo "modo inválido"; exit 1;; esac
           [[ "$DIAS" =~ ^(7|14|30|60|90)$ ]] || { echo "días inválidos"; exit 1; }
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" \
-            "VPS_PATH='$VPS_PATH' DRY='$DRY' DIAS='$DIAS' bash -s" <<'ENDSSH'
+            "VPS_PATH='$VPS_PATH' DRY='$DRY' DIAS='$DIAS' MODO='$MODO' bash -s" <<'ENDSSH'
           set -euo pipefail
           export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
           cd "$VPS_PATH"
           echo "== versión: commit $(git rev-parse --short HEAD)"
           s=$(grep -E '^CRON_SECRET=' .env | tail -n1 | cut -d= -f2- | tr -d '"')
           [ -n "$s" ] || { echo "✖ Falta CRON_SECRET en .env"; exit 1; }
+          if [ "$MODO" = entregar ]; then
+            echo "== Reintentando entregas fallidas"
+            curl -sS --max-time 900 -X POST -H "Authorization: Bearer $s" -H "Content-Type: application/json" -H "Host: novadiamonds.co" -H "X-Forwarded-Proto: https" \
+              --data "{\"days\": $DIAS}" http://127.0.0.1:3040/api/cron/reintentar-entregas | node -e '
+              let t = ""; process.stdin.on("data", (c) => (t += c)).on("end", () => {
+                let j; try { j = JSON.parse(t); } catch { console.log("✖ Respuesta inesperada:", t.slice(0, 200)); process.exit(1); }
+                if (!j.ok) { console.log("✖", j.error || "error"); process.exit(1); }
+                console.log(`   Saldo del proveedor: ${j.balanceBefore ?? "?"} USDT → ${j.balanceAfter ?? "?"} USDT`);
+                for (const r of j.results) console.log(`   ${r.ok ? "✔" : "✖"} ${r.number} · ${r.message}`);
+                if (!j.results.length) console.log("   No hay recargas con error de entrega.");
+              });'
+            echo
+          fi
           r=$(curl -sS --max-time 600 -X POST -H "Authorization: Bearer $s" -H "Content-Type: application/json" -H "Host: novadiamonds.co" -H "X-Forwarded-Proto: https" \
             --data "{\"days\": $DIAS, \"dryRun\": $DRY}" http://127.0.0.1:3040/api/cron/disculpas || true)
           printf '%s' "$r" | node -e '
