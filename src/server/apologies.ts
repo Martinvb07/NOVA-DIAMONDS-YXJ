@@ -14,13 +14,13 @@ const LATE_MS = 60 * 60_000;
 /** Un pedido pagado y aún sin entregar cuenta como demorado pasados 30 minutos. */
 const STUCK_MS = 30 * 60_000;
 
-export type DelayRow = { number: string; status: string; minutes: number; delivered: boolean; apologized: boolean };
+export type DelayRow = { number: string; status: string; minutes: number; delivered: boolean; apologized: boolean; reason: string | null };
 
 export async function findDelayedOrders(days: number): Promise<DelayRow[]> {
   const since = new Date(Date.now() - days * 86_400_000);
   const orders = await db.order.findMany({
     where: { type: "TOPUP", isTest: false, paidAt: { not: null, gte: since }, status: { in: ["PAID", "PROCESSING", "DELIVERED", "DELIVERY_FAILED"] } },
-    select: { id: true, number: true, status: true, paidAt: true, deliveredAt: true, notifications: { where: { template: APOLOGY_TEMPLATE }, select: { status: true } } },
+    select: { id: true, number: true, status: true, paidAt: true, deliveredAt: true, notifications: { where: { template: APOLOGY_TEMPLATE }, select: { status: true } }, delivery: { select: { lastError: true, attempts: true } } },
     orderBy: { paidAt: "desc" },
   });
   const now = Date.now();
@@ -29,7 +29,7 @@ export async function findDelayedOrders(days: number): Promise<DelayRow[]> {
     const end = delivered ? (o.deliveredAt ?? o.paidAt!).getTime() : now;
     const ms = end - o.paidAt!.getTime();
     if (delivered ? ms <= LATE_MS : ms <= STUCK_MS) return [];
-    return [{ number: o.number, status: o.status, minutes: Math.round(ms / 60_000), delivered, apologized: o.notifications.some((n) => n.status === "SENT") }];
+    return [{ number: o.number, status: o.status, minutes: Math.round(ms / 60_000), delivered, apologized: o.notifications.some((n) => n.status === "SENT"), reason: delivered ? null : (o.delivery?.lastError ?? "Sin entrega registrada").replace(/\d{6,}/g, "…").slice(0, 160) }];
   });
 }
 

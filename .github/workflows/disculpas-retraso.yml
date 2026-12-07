@@ -74,7 +74,7 @@ jobs:
               console.log(`   Entregados con demora (más de 1 h): ${late.length}`);
               for (const r of late) console.log(`     · ${r.number} · tardó ${fmt(r.minutes)}${r.apologized ? " · disculpa enviada" : ""}`);
               console.log(`   Pagados SIN entregar (más de 30 min): ${stuck.length}`);
-              for (const r of stuck) console.log(`     · ${r.number} · ${r.status} · hace ${fmt(r.minutes)}${r.apologized ? " · disculpa enviada" : ""}`);
+              for (const r of stuck) console.log(`     · ${r.number} · ${r.status} · hace ${fmt(r.minutes)}${r.apologized ? " · disculpa enviada" : ""}\n         motivo: ${r.reason}`);
               if (j.dryRun) console.log("== Solo revisión (no se envió nada)");
               else {
                 console.log(`== Correos de disculpa: enviados ${j.sent} · omitidos ${j.skipped} · con error ${j.failed}`);
